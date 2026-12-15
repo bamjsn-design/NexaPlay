@@ -1,0 +1,218 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090909">
+<title>NexaPlay</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:18px;
+ background:#090909;color:white;
+ font-family:Arial,sans-serif;
+}
+header{
+ display:flex;align-items:center;
+ justify-content:space-between;
+ margin-bottom:28px;
+}
+.logo{font-size:28px;font-weight:900;color:#e50914}
+.tag{font-size:11px;color:#aaa}
+h2{font-size:19px;margin:25px 0 14px}
+.player{
+ background:#171717;border-radius:14px;
+ overflow:hidden;border:1px solid #292929;
+}
+video{
+ width:100%;display:block;
+ background:black;max-height:65vh;
+}
+.info{padding:14px}
+#currentName{font-weight:bold}
+#status{font-size:12px;color:#aaa;margin-top:7px}
+input,button{
+ width:100%;padding:14px;
+ border:0;border-radius:9px;
+ font-size:14px;margin:6px 0;
+}
+input{background:#202020;color:white;border:1px solid #383838}
+button{
+ background:#e50914;color:white;
+ font-weight:bold;cursor:pointer;
+}
+.secondary{background:#292929}
+.row{display:flex;gap:8px}
+.row button{flex:1}
+.note{font-size:12px;color:#999;line-height:1.6}
+#playlist{display:flex;flex-direction:column;gap:9px}
+.item{
+ background:#1b1b1b;padding:12px;
+ border-radius:9px;display:flex;
+ align-items:center;justify-content:space-between;
+ gap:8px;font-size:13px;
+}
+.item span{overflow-wrap:anywhere}
+.item button{width:auto;padding:10px;margin:0}
+footer{text-align:center;color:#666;font-size:11px;margin:30px 0}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div>
+  <div class="logo">NexaPlay</div>
+  <div class="tag">YOUR PERSONAL VIDEO PLAYER</div>
+ </div>
+ <div>🎬</div>
+</header>
+
+<h2>Now Playing</h2>
+
+<div class="player">
+ <video id="video" controls playsinline
+  preload="metadata"></video>
+ <div class="info">
+  <div id="currentName">No video selected</div>
+  <div id="status">Choose a video to start</div>
+ </div>
+</div>
+
+<h2>Play Video URL</h2>
+
+<input id="videoUrl" type="url"
+ placeholder="Paste direct MP4 / WebM URL">
+
+<button onclick="playURL()">▶ Play URL</button>
+
+<h2>Phone Storage</h2>
+
+<input id="fileInput" type="file"
+ accept="video/*" multiple>
+
+<p class="note">
+Select one or multiple videos from your phone.
+Your videos are not uploaded to any server.
+</p>
+
+<h2>Your Playlist</h2>
+
+<div id="playlist">
+ <p class="note">No videos added yet.</p>
+</div>
+
+<footer>NexaPlay © 2026</footer>
+
+<script>
+const tg=window.Telegram?.WebApp;
+if(tg){
+ tg.ready();
+ tg.expand();
+}
+
+const video=document.getElementById("video");
+const playlist=document.getElementById("playlist");
+const currentName=document.getElementById("currentName");
+const statusText=document.getElementById("status");
+
+let videos=[];
+let objectURLs=[];
+
+function addVideo(name,url){
+ videos.push({name,url});
+ renderPlaylist();
+}
+
+function playVideo(url,name){
+ video.src=url;
+ currentName.textContent=name;
+ statusText.textContent="Ready to play";
+ video.load();
+
+ video.play().catch(()=>{
+  statusText.textContent="Press Play to start";
+ });
+}
+
+function playURL(){
+ const input=document.getElementById("videoUrl");
+ const url=input.value.trim();
+
+ if(!url){
+  alert("Paste a video URL first");
+  return;
+ }
+
+ try{
+  const parsed=new URL(url);
+  if(!["https:","http:"].includes(parsed.protocol)){
+   throw new Error();
+  }
+ }catch(e){
+  alert("Invalid video URL");
+  return;
+ }
+
+ addVideo("Online Video",url);
+ playVideo(url,"Online Video");
+}
+
+document.getElementById("fileInput")
+.addEventListener("change",function(){
+ const files=Array.from(this.files||[]);
+
+ files.forEach(file=>{
+  if(!file.type.startsWith("video/"))return;
+
+  const url=URL.createObjectURL(file);
+  objectURLs.push(url);
+
+  addVideo(file.name,url);
+ });
+
+ if(files.length){
+  statusText.textContent="Videos added to playlist";
+ }
+
+ this.value="";
+});
+
+function renderPlaylist(){
+ playlist.replaceChildren();
+
+ if(!videos.length){
+  const p=document.createElement("p");
+  p.className="note";
+  p.textContent="No videos added yet.";
+  playlist.appendChild(p);
+  return;
+ }
+
+ videos.forEach((item,index)=>{
+  const row=document.createElement("div");
+  row.className="item";
+
+  const name=document.createElement("span");
+  name.textContent=(index+1)+". "+item.name;
+
+  const btn=document.createElement("button");
+  btn.textContent="PLAY";
+  btn.onclick=()=>playVideo(item.url,item.name);
+
+  row.append(name,btn);
+  playlist.appendChild(row);
+ });
+}
+
+window.addEventListener("beforeunload",()=>{
+ objectURLs.forEach(url=>URL.revokeObjectURL(url));
+});
+</script>
+
+</body>
+  </html>
+  
