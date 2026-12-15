@@ -1,464 +1,279 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#090909">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NexaPlay</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#090909;color:#fff;font-family:Arial,sans-serif}
-header{
- position:sticky;top:0;z-index:5;background:#101010;
- padding:15px;display:flex;justify-content:space-between;
- align-items:center;border-bottom:1px solid #292929
-}
-.logo{font-size:25px;font-weight:900;color:#e50914}
-.adminBtn{background:#252525;color:white;border:0;padding:11px;border-radius:8px}
-main{padding:15px;max-width:1000px;margin:auto}
-input,select,textarea{
- width:100%;padding:13px;margin:7px 0;
- background:#202020;color:white;border:1px solid #383838;
- border-radius:8px;font-size:14px
-}
-button{cursor:pointer}
-.primary{
- width:100%;background:#e50914;color:white;
- border:0;padding:13px;border-radius:8px;font-weight:bold
-}
-.secondary{background:#292929;color:white;border:0;padding:11px;border-radius:8px}
-.search{margin-top:15px}
-.categories{display:flex;gap:9px;overflow-x:auto;padding:12px 0}
-.categories button{
- white-space:nowrap;background:#292929;color:white;
- border:0;border-radius:20px;padding:10px 16px
-}
-.categories button.active{background:#e50914}
-h2{font-size:19px;margin-top:24px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.card{background:#181818;border-radius:10px;overflow:hidden}
-.thumb{width:100%;aspect-ratio:16/9;object-fit:cover;background:#292929}
-.info{padding:10px}
-.info b{font-size:14px;display:block;line-height:1.4}
-.info small{color:#999;display:block;margin-top:7px}
-.card button{margin:0}
-#empty{text-align:center;color:#888;padding:25px}
-#playerPage,#adminPanel,#loginPanel{display:none}
-video{width:100%;background:black;border-radius:10px;max-height:65vh}
-.back{background:#292929;color:white;border:0;padding:12px;border-radius:8px;margin:10px 0}
-.panel{
- background:#181818;border:1px solid #333;
- border-radius:12px;padding:15px;margin-top:18px
-}
-.item{
- display:flex;justify-content:space-between;align-items:center;
- gap:8px;padding:12px;background:#222;border-radius:8px;margin:8px 0
-}
-.item span{overflow-wrap:anywhere;font-size:13px}
-.item button{background:#e50914;color:white;border:0;padding:9px;border-radius:6px}
-.note{font-size:12px;color:#999;line-height:1.6}
-.adbox{
- margin:18px 0;padding:18px;text-align:center;
- border:1px dashed #444;border-radius:9px;color:#777;font-size:12px
-}
-footer{text-align:center;color:#666;font-size:12px;padding:25px}
+body{margin:0;background:#090909;color:white;font-family:Arial,sans-serif}
+header{padding:18px 5%;display:flex;justify-content:space-between;align-items:center;background:#111;position:sticky;top:0;z-index:5}
+.logo{font-size:25px;font-weight:bold;color:#e50914}
+button{background:#e50914;color:white;border:0;padding:11px 16px;border-radius:5px;cursor:pointer}
+input,textarea,select{width:100%;padding:12px;margin:7px 0 14px;background:#222;color:white;border:1px solid #444;border-radius:5px}
+main{padding:20px 5%}
+h2{margin-top:25px}
+#search{max-width:500px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:15px}
+.card{background:#171717;border-radius:8px;overflow:hidden;cursor:pointer}
+.card img{width:100%;aspect-ratio:16/9;object-fit:cover;background:#292929}
+.card h3{font-size:15px;padding:0 10px}
+.card p{font-size:12px;color:#aaa;padding:0 10px}
+#playerBox{display:none;background:#151515;padding:15px;border-radius:8px;margin:20px 0}
+video{width:100%;max-height:65vh;background:black}
+.panel{display:none;background:#151515;padding:18px;border-radius:8px;margin-top:20px}
+.small{font-size:12px;color:#aaa}
+.danger{background:#555}
 </style>
 </head>
-
 <body>
 
 <header>
- <div>
-  <div class="logo">NexaPlay</div>
-  <small style="color:#888">VIDEO COLLECTION</small>
- </div>
- <button class="adminBtn" onclick="openLogin()">⚙ Admin</button>
+ <div class="logo">NexaPlay</div>
+ <button id="loginBtn" onclick="showLogin()">Admin Login</button>
 </header>
 
 <main>
+ <h2>Discover Movies & Videos</h2>
+ <input id="search" placeholder="Search videos..." oninput="renderVideos()">
 
-<!-- HOME -->
-<div id="home">
-
- <input class="search" id="search"
- placeholder="🔍 Search videos..."
- oninput="render()">
-
- <div class="categories" id="categories"></div>
-
- <h2>Discover Videos</h2>
- <div class="grid" id="videos"></div>
- <div id="empty" style="display:none">No videos found.</div>
-
- <div class="adbox">
-  ADVERTISEMENT SPACE
-  <p>Ad network integration can be added later.</p>
+ <div id="categories">
+  <button onclick="setCategory('All')">All</button>
+  <button onclick="setCategory('Movies')">Movies</button>
+  <button onclick="setCategory('Series')">Series</button>
+  <button onclick="setCategory('Anime')">Anime</button>
  </div>
 
-</div>
+ <div id="playerBox">
+  <button class="danger" onclick="closePlayer()">Close Player</button>
+  <h3 id="playingTitle"></h3>
+  <video id="videoPlayer" controls playsinline></video>
+  <p id="playingDescription"></p>
+ </div>
 
-<!-- VIDEO PLAYER -->
-<div id="playerPage">
- <button class="back" onclick="goHome()">← Back</button>
+ <h2>All Videos</h2>
+ <div class="grid" id="videoList">Loading...</div>
 
- <video id="player" controls playsinline></video>
+ <div class="panel" id="loginPanel">
+  <h2>Admin Login</h2>
+  <input id="email" type="email" placeholder="Admin Email">
+  <input id="password" type="password" placeholder="Password">
+  <button onclick="login()">Login</button>
+  <button class="danger" onclick="hidePanels()">Cancel</button>
+  <p id="loginMessage" class="small"></p>
+ </div>
 
- <h2 id="playerTitle"></h2>
- <p id="playerCategory" class="note"></p>
- <p id="playerDescription"></p>
+ <div class="panel" id="adminPanel">
+  <h2>Admin Dashboard</h2>
+  <p id="adminEmail" class="small"></p>
 
- <h2>More Videos</h2>
- <div class="grid" id="related"></div>
-</div>
+  <h3>Add New Video</h3>
+  <input id="title" placeholder="Video Title">
+  <input id="videoUrl" placeholder="Direct MP4 Video URL">
+  <input id="thumbnailUrl" placeholder="Thumbnail Image URL">
+  <select id="category">
+   <option>Movies</option>
+   <option>Series</option>
+   <option>Anime</option>
+   <option>Other</option>
+  </select>
+  <textarea id="description" placeholder="Video Description"></textarea>
+  <button onclick="addVideo()">Publish Video</button>
 
-<!-- LOGIN -->
-<div id="loginPanel" class="panel">
- <h2>Admin Login</h2>
-
- <input id="username" placeholder="Username">
- <input id="password" type="password" placeholder="Password">
-
- <button class="primary" onclick="login()">LOGIN</button>
- <button class="secondary" style="width:100%;margin-top:8px"
- onclick="closeLogin()">CANCEL</button>
- <p class="note">Demo login only. Use secure authentication before public admin use.</p>
-</div>
-
-<!-- ADMIN PANEL -->
-<div id="adminPanel" class="panel">
- <h2>NexaPlay Admin</h2>
- <p style="color:#aaa">Add a new video to your collection.</p>
-
- <input id="title" placeholder="Video Title">
-
- <input id="category" placeholder="Category (Movies, Music...)">
-
- <input id="thumb" placeholder="Thumbnail Image URL">
-
- <input id="url" placeholder="Direct Video URL (MP4 / WebM)">
-
- <textarea id="description" placeholder="Video Description"></textarea>
-
- <button class="primary" onclick="addVideo()">+ PUBLISH VIDEO</button>
-
- <h2>Or select from phone</h2>
- <input id="fileInput" type="file" accept="video/*" multiple>
-
- <p class="note">
- Phone videos stay on this device. They are not uploaded to the server.
- </p>
-
- <h2>Manage Videos</h2>
- <div id="manageList"></div>
-
- <button class="secondary" style="width:100%;margin-top:15px"
- onclick="logout()">LOG OUT</button>
-</div>
-
+  <h3>Manage Videos</h3>
+  <div id="manageList"></div>
+  <br>
+  <button class="danger" onclick="logout()">Logout</button>
+ </div>
 </main>
 
-<footer>
- NexaPlay © 2026
-</footer>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
 <script>
-const tg=window.Telegram?.WebApp;
-if(tg){
- tg.ready();
- tg.expand();
+const firebaseConfig = {
+  apiKey: "AIzaSyD1dUrmqhXoqjc90DCwKRIChKnHK_KLM4I",
+  authDomain: "nexaplay-728bb.firebaseapp.com",
+  projectId: "nexaplay-728bb",
+  storageBucket: "nexaplay-728bb.firebasestorage.app",
+  messagingSenderId: "991107345328",
+  appId: "1:991107345328:web:ea95c69614e1c52d5f0475",
+  measurementId: "G-ZQGYT9Y0LR"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+const ADMIN_EMAIL = "bamjsn@gmail.com";
+let videos = [];
+let activeCategory = "All";
+
+function safe(value) {
+ return String(value || "").replace(/[&<>"']/g, c => ({
+  "&":"&amp;","<":"&lt;",">":"&gt;",
+  '"':"&quot;","'":"&#39;"
+ }[c]));
 }
 
-// DEMO ADMIN CREDENTIALS
-const ADMIN_USER="noorjahan";
-const ADMIN_PASS="noorjahan";
-
-const sampleVideos=[
- {
-  id:"sample1",
-  title:"Flower Sample Video",
-  category:"Featured",
-  thumb:"",
-  url:"https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
-  description:"Test video for NexaPlay."
- }
-];
-
-let videos=[];
-try{
- videos=JSON.parse(localStorage.getItem("nexaVideos")||"null")||sampleVideos;
-}catch(e){videos=sampleVideos}
-
-let selected="All";
-let isAdmin=false;
-let localFiles={};
-
-const $=id=>document.getElementById(id);
-
-function saveVideos(){
- const saved=videos.filter(v=>!v.local);
- localStorage.setItem("nexaVideos",JSON.stringify(saved));
+function showLogin(){
+ document.getElementById("loginPanel").style.display="block";
+ document.getElementById("adminPanel").style.display="none";
 }
 
-function openLogin(){
- if(isAdmin){
-  $("adminPanel").style.display="block";
-  $("home").style.display="none";
-  $("playerPage").style.display="none";
-  renderManage();
- }else{
-  $("loginPanel").style.display="block";
-  $("home").style.display="none";
-  $("playerPage").style.display="none";
- }
-}
-
-function closeLogin(){
- $("loginPanel").style.display="none";
- $("home").style.display="block";
+function hidePanels(){
+ document.getElementById("loginPanel").style.display="none";
 }
 
 function login(){
- const u=$("username").value;
- const p=$("password").value;
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
 
- if(u===ADMIN_USER && p===ADMIN_PASS){
-  isAdmin=true;
-  $("loginPanel").style.display="none";
-  $("adminPanel").style.display="block";
-  $("username").value="";
-  $("password").value="";
+ if(email.toLowerCase()!==ADMIN_EMAIL){
+  document.getElementById("loginMessage").textContent="Admin email is incorrect.";
+  return;
+ }
+
+ auth.signInWithEmailAndPassword(email,password)
+ .catch(e=>{
+  document.getElementById("loginMessage").textContent=e.message;
+ });
+}
+
+function logout(){auth.signOut();}
+
+auth.onAuthStateChanged(user=>{
+ const admin=user && user.email.toLowerCase()===ADMIN_EMAIL;
+
+ document.getElementById("loginBtn").textContent=
+ admin ? "Admin Dashboard" : "Admin Login";
+
+ document.getElementById("adminPanel").style.display=
+ admin ? "block" : "none";
+
+ document.getElementById("loginPanel").style.display="none";
+
+ if(admin){
+  document.getElementById("adminEmail").textContent=user.email;
+  loadVideos();
+ }
+});
+
+async function loadVideos(){
+ try{
+  const snap=await db.collection("videos").get();
+  videos=snap.docs.map(d=>({id:d.id,...d.data()}));
+  renderVideos();
   renderManage();
- }else{
-  alert("Wrong username or password!");
+ }catch(e){
+  document.getElementById("videoList").textContent=
+   "Could not load videos: "+e.message;
  }
 }
 
-function logout(){
- isAdmin=false;
- $("adminPanel").style.display="none";
- $("home").style.display="block";
+function setCategory(category){
+ activeCategory=category;
+ renderVideos();
 }
 
-function validURL(value){
- try{
-  const u=new URL(value);
-  return ["http:","https:"].includes(u.protocol);
- }catch(e){return false}
+function renderVideos(){
+ const search=document.getElementById("search").value.toLowerCase();
+
+ const filtered=videos.filter(v=>
+  v.isPublished===true &&
+  (activeCategory==="All" || v.category===activeCategory) &&
+  (String(v.title||"").toLowerCase().includes(search))
+ );
+
+ document.getElementById("videoList").innerHTML=
+ filtered.map(v=>`
+ <div class="card" onclick="playVideo('${v.id}')">
+  <img src="${safe(v.thumbnailUrl)}" alt="">
+  <h3>${safe(v.title)}</h3>
+  <p>${safe(v.category)}</p>
+ </div>`).join("") || "<p>No videos found.</p>";
 }
 
-function addVideo(){
- if(!isAdmin){
+function playVideo(id){
+ const v=videos.find(x=>x.id===id);
+ if(!v)return;
+
+ const player=document.getElementById("videoPlayer");
+ player.src=v.videoUrl;
+ document.getElementById("playingTitle").textContent=v.title||"";
+ document.getElementById("playingDescription").textContent=v.description||"";
+ document.getElementById("playerBox").style.display="block";
+ player.play().catch(()=>{});
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function closePlayer(){
+ const player=document.getElementById("videoPlayer");
+ player.pause();
+ player.removeAttribute("src");
+ player.load();
+ document.getElementById("playerBox").style.display="none";
+}
+
+async function addVideo(){
+ const user=auth.currentUser;
+ if(!user || user.email.toLowerCase()!==ADMIN_EMAIL){
   alert("Admin login required");
   return;
  }
 
- const title=$("title").value.trim();
- const category=$("category").value.trim()||"Other";
- const thumb=$("thumb").value.trim();
- const url=$("url").value.trim();
- const description=$("description").value.trim();
+ const title=document.getElementById("title").value.trim();
+ const videoUrl=document.getElementById("videoUrl").value.trim();
+ const thumbnailUrl=document.getElementById("thumbnailUrl").value.trim();
+ const category=document.getElementById("category").value;
+ const description=document.getElementById("description").value.trim();
 
- if(!title||!url){
-  alert("Title and video URL required");
+ if(!title || !videoUrl || !thumbnailUrl){
+  alert("Title, video URL and thumbnail URL are required.");
   return;
  }
 
- if(!validURL(url)){
-  alert("Invalid video URL");
-  return;
- }
-
- if(thumb&&!validURL(thumb)){
-  alert("Invalid thumbnail URL");
-  return;
- }
-
- videos.unshift({
-  id:"v"+Date.now(),
-  title,category,thumb,url,description
- });
-
- saveVideos();
- clearForm();
- selected="All";
- render();
- renderManage();
- alert("Video published on this browser!");
-}
-
-function clearForm(){
- ["title","category","thumb","url","description"].forEach(id=>{
-  $(id).value="";
- });
-}
-
-$("fileInput").addEventListener("change",function(){
- if(!isAdmin)return;
-
- Array.from(this.files||[]).forEach(file=>{
-  if(!file.type.startsWith("video/"))return;
-
-  const url=URL.createObjectURL(file);
-  const id="local"+Date.now()+Math.random();
-
-  localFiles[id]=url;
-
-  videos.unshift({
-   id,title:file.name,category:"Local Videos",
-   thumb:"",url,description:"Local device video",local:true
+ try{
+  await db.collection("videos").add({
+   title,videoUrl,thumbnailUrl,category,description,
+   isPublished:true,
+   createdAt:firebase.firestore.FieldValue.serverTimestamp()
   });
- });
 
- selected="All";
- render();
- renderManage();
- this.value="";
-});
-
-function renderCategories(){
- const list=["All",...new Set(videos.map(v=>v.category))];
- $("categories").replaceChildren();
-
- list.forEach(cat=>{
-  const b=document.createElement("button");
-  b.textContent=cat;
-  b.className=selected===cat?"active":"";
-  b.onclick=()=>{
-   selected=cat;
-   render();
-  };
-  $("categories").appendChild(b);
- });
-}
-
-function render(){
- renderCategories();
-
- const query=$("search").value.toLowerCase();
- const box=$("videos");
- box.replaceChildren();
-
- const filtered=videos.filter(v=>
-  (selected==="All"||v.category===selected)&&
-  (v.title.toLowerCase().includes(query)||
-   v.category.toLowerCase().includes(query))
- );
-
- $("empty").style.display=filtered.length?"none":"block";
-
- filtered.forEach(v=>{
-  const card=document.createElement("div");
-  card.className="card";
-
-  const img=document.createElement("img");
-  img.className="thumb";
-  img.alt=v.title;
-  img.src=v.thumb||"";
-  img.onerror=()=>{img.style.visibility="hidden"};
-
-  const info=document.createElement("div");
-  info.className="info";
-
-  const title=document.createElement("b");
-  title.textContent=v.title;
-
-  const cat=document.createElement("small");
-  cat.textContent=v.category;
-
-  const play=document.createElement("button");
-  play.className="primary";
-  play.textContent="▶ PLAY";
-  play.style.marginTop="10px";
-  play.onclick=()=>playVideo(v);
-
-  info.append(title,cat,play);
-  card.append(img,info);
-  box.appendChild(card);
- });
-}
-
-function playVideo(v){
- $("home").style.display="none";
- $("adminPanel").style.display="none";
- $("loginPanel").style.display="none";
- $("playerPage").style.display="block";
-
- const p=$("player");
- p.pause();
- p.src=v.url;
-
- $("playerTitle").textContent=v.title;
- $("playerCategory").textContent=v.category;
- $("playerDescription").textContent=v.description||"";
-
- p.load();
- p.play().catch(()=>{});
-
- renderRelated(v.id);
- window.scrollTo(0,0);
-}
-
-function renderRelated(id){
- const box=$("related");
- box.replaceChildren();
-
- videos.filter(v=>v.id!==id).slice(0,6).forEach(v=>{
-  const b=document.createElement("button");
-  b.className="secondary";
-  b.style.width="100%";
-  b.style.textAlign="left";
-  b.textContent="▶ "+v.title;
-  b.onclick=()=>playVideo(v);
-  box.appendChild(b);
- });
-}
-
-function goHome(){
- $("player").pause();
- $("player").removeAttribute("src");
- $("player").load();
-
- $("playerPage").style.display="none";
- $("home").style.display="block";
- window.scrollTo(0,0);
+  alert("Video published!");
+  ["title","videoUrl","thumbnailUrl","description"].forEach(id=>{
+   document.getElementById(id).value="";
+  });
+  await loadVideos();
+ }catch(e){
+  alert("Error: "+e.message);
+ }
 }
 
 function renderManage(){
- const box=$("manageList");
- box.replaceChildren();
+ const user=auth.currentUser;
+ if(!user || user.email.toLowerCase()!==ADMIN_EMAIL)return;
 
- videos.forEach(v=>{
-  const row=document.createElement("div");
-  row.className="item";
-
-  const name=document.createElement("span");
-  name.textContent=v.title;
-
-  const del=document.createElement("button");
-  del.textContent="DELETE";
-  del.onclick=()=>{
-   if(!confirm("Delete "+v.title+"?"))return;
-
-   if(v.local){
-    URL.revokeObjectURL(v.url);
-   }
-
-   videos=videos.filter(x=>x.id!==v.id);
-   saveVideos();
-   render();
-   renderManage();
-  };
-
-  row.append(name,del);
-  box.appendChild(row);
- });
+ document.getElementById("manageList").innerHTML=
+ videos.map(v=>`
+ <div style="padding:10px;border-bottom:1px solid #444">
+  ${safe(v.title)}
+  <button class="danger" onclick="deleteVideo('${v.id}')">Delete</button>
+ </div>`).join("") || "No videos yet.";
 }
 
-render();
+async function deleteVideo(id){
+ if(!confirm("Delete this video?"))return;
+ try{
+  await db.collection("videos").doc(id).delete();
+  await loadVideos();
+ }catch(e){alert(e.message);}
+}
+
+loadVideos();
 </script>
 </body>
  </html>
- 
+   
